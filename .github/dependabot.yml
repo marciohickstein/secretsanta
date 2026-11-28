@@ -7,9 +7,20 @@ updates:
     # espera a versao ter alguns dias de publicada (reduz risco de pacote comprometido)
     cooldown:
       default-days: 7
+    # minor/patch num PR so; major continua em PRs separados para revisar um a um
+    groups:
+      npm-minor-patch:
+        update-types: [minor, patch]
+    ignore:
+      # os tipos acompanham o Node do runtime (24, ver .nvmrc); sobe junto com o Node
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
     cooldown:
       default-days: 7
+    groups:
+      github-actions:
+        patterns: ["*"]
