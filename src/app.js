@@ -99,7 +99,7 @@ class AppController {
 		});
 
 		// Middleware de erro global — captura erros assíncronos não tratados
-		this.express.use((err, req, res, next) => {
+		this.express.use((err, req, res, _next) => {
 			const status = err.status || err.statusCode || 500;
 
 			if (status < 500) {

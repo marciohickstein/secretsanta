@@ -13,6 +13,7 @@ nvm use                 # Node 24 (.nvmrc); Node >= 22 is required (better-sqlit
 npm install
 npm run dev             # node --watch server.js, port 3333 (PORT)
 npm start
+npm run lint            # eslint (flat config em eslint.config.js)
 npm test                # TEST=1 jest --no-cache
 npx jest src/tests/event-api.test.js          # single test file
 npx jest src/tests/event-api.test.js -t "nome do teste"   # single test (set TEST=1 if the file doesn't)
@@ -22,7 +23,7 @@ docker compose up -d --build   # production-style run (data/ and logs/ mounted a
 
 Manual integration scripts that hit real providers (need `.env` credentials): `node scripts/test-email.js`, `node scripts/test-sms.js <celular> [assunto] [mensagem]`. `scripts/migrate-json-to-sqlite.js` migrates the legacy JSON data store.
 
-CI (`.github/workflows/node.js.yml`): every push to `main` runs `npm test` and, if green, deploys over SSH (`git pull` + `docker compose up -d --build`). Pushing to `main` therefore deploys to production.
+CI (`.github/workflows/node.js.yml`): every push to `main` runs `npm run lint`, `npm audit --omit=dev --audit-level=high` (SCA) and `npm test`; if green, it deploys over SSH (`git pull` + `docker compose up -d --build`). Pushing to `main` therefore deploys to production.
 
 ## Architecture
 
