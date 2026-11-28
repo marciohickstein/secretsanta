@@ -1,0 +1,7 @@
+# Regras do OWASP ZAP baseline (CI, job dast). Formato: id<TAB>IGNORE|WARN|FAIL<TAB>motivo
+# Alerta nao listado aqui falha o job. Ao ignorar, registre o motivo.
+10027	IGNORE	falso positivo: le a palavra "Todo" (portugues) dos comentarios como TODO
+10049	IGNORE	informativo: politica de cache dos arquivos estaticos
+10055	IGNORE	risco aceito: style-src unsafe-inline pelos style="" nos HTMLs; scripts seguem sem inline
+90004	IGNORE	COEP nao usado: sem necessidade de cross-origin isolation e quebraria recursos do jsDelivr
+120000	IGNORE	informativo: localStorage guarda so a preferencia de tema
