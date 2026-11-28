@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Overview
 
-Secret Santa ("amigo secreto") web app: Node.js + Express 5 backend with SQLite (better-sqlite3), and an AngularJS 1.x frontend served as static files from `client/`. User-facing text, comments, log messages and commit messages are in Brazilian Portuguese — keep that convention.
+Secret Santa ("amigo secreto") web app: Node.js + Express 5 backend with SQLite (better-sqlite3), and a vanilla JS (ES modules, no framework or build step) frontend served as static files from `client/`. User-facing text, comments, log messages and commit messages are in Brazilian Portuguese — keep that convention.
 
 ## Commands
 
