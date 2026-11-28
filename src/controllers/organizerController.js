@@ -1,7 +1,5 @@
 "use strict"
 
-require('module-alias/register');
-
 const config = require('@config');
 const EventModel = require('@models/eventModel');
 const ParticipantModel = require('@models/participantModel');
@@ -10,9 +8,8 @@ const drawService = require('@services/drawService');
 const notifications = require('@services/notificationService');
 const smsNotifications = require('@services/smsNotificationService');
 const { validateParticipantUpdate, checkEmailDomains } = require('@utils/validation');
-const { safeEqual } = require('@utils/security');
+const { safeEqual, escapeHtml } = require('@utils/security');
 const { mapUrl } = require('@utils/address');
-const { getBaseUrl } = require('@utils/util');
 const logger = require('@utils/logger');
 
 const FORBIDDEN = { error: true, message: "Link do organizador inválido." };
@@ -93,6 +90,27 @@ async function buildView(event) {
 	};
 }
 
+/*
+ * Depois do sorteio, trocar o e-mail ou o celular libera o reenvio da mensagem do sorteio para o novo contato.
+ * Avisa o contato antigo, para que o organizador nao consiga ver em silencio quem alguem tirou.
+ * Sem aviso quando o ultimo envio ao contato antigo falhou: ai e a correcao de um endereco errado.
+ */
+function noticeContactChange(event, before, update) {
+	if (!event.event_drawn || !before) return;
+
+	const notice = (what, from, to) =>
+		`Olá, ${before.name}! O organizador do amigo secreto trocou o seu ${what} de ${from} para ${to}. Se você não combinou essa troca, fale com o organizador.`;
+
+	if (config.notifications.email && update.email && update.email !== before.email && !notifications.isFailure(before.emailStatus)) {
+		notifications.sendNotice(before.email, 'Amigo Secreto', `<p>${escapeHtml(notice('e-mail', before.email, update.email))}</p>`);
+	}
+
+	if (config.notifications.sms && update.celphone && before.celphone
+		&& !smsNotifications.sameNumber(before.celphone, update.celphone) && !smsNotifications.isFailure(before.smsStatus)) {
+		smsNotifications.sendNotice(before.celphone, 'Amigo Secreto', notice('celular', before.celphone, update.celphone));
+	}
+}
+
 const findParticipant = (event, participantId) =>
 	[event.host, ...(event.participants || [])].includes(participantId);
 
@@ -106,7 +124,7 @@ organizerController.draw = async (req, res) => {
 	if (req.event.event_drawn)
 		return res.status(409).json({ error: true, message: "Este evento já foi sorteado." });
 
-	const updated = await drawService.draw(getBaseUrl(req), req.event);
+	const updated = await drawService.draw(config.app.url, req.event);
 
 	if (!updated)
 		return res.status(409).json({ error: true, message: "Este evento já foi sorteado." });
@@ -142,7 +160,7 @@ organizerController.resend = async (req, res) => {
 		return res.status(429).json({ error: true, message: `Aguarde ${minutes} minuto(s) para reenviar ${what} para ${participant.name}.` });
 	}
 
-	const sent = await drawService.resend(getBaseUrl(req), event, participant, channel);
+	const sent = await drawService.resend(config.app.url, event, participant, channel);
 
 	if (!sent)
 		return res.status(409).json({ error: true, message: `Os participantes recebem ${what} quando o sorteio for feito.` });
@@ -173,7 +191,9 @@ organizerController.updateParticipant = async (req, res) => {
 		}
 	}
 
+	const [before] = await ParticipantModel.get(participantId);
 	await ParticipantModel.update(participantId, update);
+	noticeContactChange(event, before, update);
 	logger.info('Participante atualizado pelo organizador', { eventId: event.id, participantId, fields: Object.keys(update) });
 
 	return res.status(200).json(await buildView(event));

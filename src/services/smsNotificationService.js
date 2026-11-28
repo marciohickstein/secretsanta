@@ -1,7 +1,5 @@
 "use strict"
 
-require('module-alias/register');
-
 const config = require('@config');
 const sms = require('@utils/smsSender');
 const { createDeliveryTracker } = require('./deliveryTracker');
@@ -137,6 +135,9 @@ async function applySmsEvent(payload) {
 	return tracker.applyEvent(WEBHOOK_STATUS[payload && payload.event], data.messageId, data.reason);
 }
 
+/* SMS avulso, sem rastreio no participante (ex.: aviso de troca de contato), pela fila do numero */
+const sendNotice = (to, subject, text) => enqueueForNumber(to, () => sms.send(to, subject, text));
+
 /*
  * Consulta no SMS Gateway o status dos SMS ainda "a caminho" (dispensa o webhook).
  * Roda em segundo plano; o painel recebe o resultado na proxima atualizacao.
@@ -153,6 +154,8 @@ async function refreshPendingStatuses(participants) {
 
 module.exports = {
 	sendTrackedSms,
+	sendNotice,
+	sameNumber: (a, b) => numberKey(a) === numberKey(b),
 	applySmsEvent,
 	refreshPendingStatuses,
 	smsStatusView: tracker.statusView,

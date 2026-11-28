@@ -1,7 +1,5 @@
 "use strict"
 
-require('module-alias/register');
-
 const config = require('@config');
 const notifications = require('@services/notificationService');
 const smsNotifications = require('@services/smsNotificationService');

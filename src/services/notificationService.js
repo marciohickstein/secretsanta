@@ -1,7 +1,5 @@
 "use strict"
 
-require('module-alias/register');
-
 const config = require('@config');
 const email = require('@utils/emailSender');
 const logger = require('@utils/logger');
@@ -100,6 +98,9 @@ async function sendTrackedEmail(participant, kind, subject, html) {
 	});
 }
 
+/* E-mail avulso, sem rastreio no participante (ex.: aviso de troca de contato), pela mesma fila */
+const sendNotice = (to, subject, html) => enqueue(() => email.send(to, subject, html));
+
 /* Aplica um evento de webhook do Resend ao participante dono do e-mail */
 async function applyEmailEvent(payload) {
 	const data = (payload && payload.data) || {};
@@ -138,6 +139,7 @@ async function refreshPendingStatuses(participants) {
 
 module.exports = {
 	sendTrackedEmail,
+	sendNotice,
 	applyEmailEvent,
 	refreshPendingStatuses,
 	emailStatusView: tracker.statusView,

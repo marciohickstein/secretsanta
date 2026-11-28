@@ -1,7 +1,5 @@
 "use strict"
 
-require('module-alias/register');
-
 const router = require('express').Router();
 const rateLimit = require('express-rate-limit');
 const config = require('@config');

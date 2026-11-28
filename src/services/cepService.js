@@ -1,7 +1,5 @@
 "use strict"
 
-require('module-alias/register');
-
 const logger = require('@utils/logger');
 
 const TIMEOUT_MS = 5000;

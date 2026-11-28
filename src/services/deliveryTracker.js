@@ -1,7 +1,5 @@
 "use strict"
 
-require('module-alias/register');
-
 const ParticipantModel = require('@models/participantModel');
 const logger = require('@utils/logger');
 
@@ -39,6 +37,9 @@ function createDeliveryTracker(options) {
 	};
 
 	const isFailure = (status) => failures.has(status);
+
+	// "sending" por mais que isto: o envio se perdeu (ex.: reinicio do servidor com a fila cheia)
+	const STALE_SENDING_MS = 5 * 60 * 1000;
 
 	/*
 	 * Registra o inicio de um envio e retorna o seu horario (identifica este envio).
@@ -159,6 +160,7 @@ function createDeliveryTracker(options) {
 	/* Momento a partir do qual o reenvio fica liberado (0 = liberado agora) */
 	function resendAvailableAt(participant, now = Date.now()) {
 		if (!participant[F.sentAt] || isFailure(participant[F.status])) return 0;
+		if (participant[F.status] === 'sending' && now - participant[F.sentAt] > STALE_SENDING_MS) return 0;
 		// Destino corrigido desde o ultimo envio: pode reenviar na hora
 		if (!sameRecipient(participant[F.sentTo], recipientOf(participant))) return 0;
 

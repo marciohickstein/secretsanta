@@ -2,7 +2,6 @@
 
 process.env.TEST = 3;
 
-require('module-alias/register');
 const app = require('../app');
 const request = require('supertest');
 const EventModel = require('@models/eventModel');
@@ -129,17 +128,14 @@ describe('API /event', () => {
 		expect(after.event_drawn).toBeUndefined();
 	});
 
-	it('evento antigo (sem token) aceita ?draw=true e ganha token do organizador', async () => {
+	it('evento antigo sem token nao leva ao painel (o id do evento vai no e-mail de todos)', async () => {
 		const legacy = await EventModel.create({ location: 'x', message: 'y', host: 'h', participants: ['a', 'b'] });
 
-		const response = await request(app).get(`/event/${legacy.id}?draw=true`).expect(302);
-		const [updated] = await EventModel.get(legacy.id);
-
-		expect(updated.adminToken).toEqual(expect.any(String));
-		expect(response.headers.location).toContain(`token=${updated.adminToken}`);
-
-		// depois de ganhar token, ?draw=true deixa de funcionar
 		await request(app).get(`/event/${legacy.id}?draw=true`).expect(404);
+		await request(app).get(`/event/${legacy.id}?draw=`).expect(404);
+
+		const [after] = await EventModel.get(legacy.id);
+		expect(after.adminToken).toBeUndefined();
 	});
 
 	it('cria participantes com token de edicao', async () => {

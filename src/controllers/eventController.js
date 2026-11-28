@@ -1,16 +1,12 @@
 "use strict"
 
-require('module-alias/register');
-
 const config = require('@config');
 const EventModel = require('@models/eventModel');
 const ParticipantModel = require('@models/participantModel');
-const whatsapp = require('@utils/whatsAppSender');
 const drawService = require('@services/drawService');
 const { validateEvent, checkEmailDomains } = require('@utils/validation');
 const { newToken, safeEqual } = require('@utils/security');
 const { mapUrl } = require('@utils/address');
-const { getBaseUrl } = require('@utils/util');
 const logger = require('@utils/logger');
 
 const NOT_FOUND = { error: true, message: "Evento de amigo secreto não encontrado" };
@@ -26,19 +22,12 @@ const toPublicEvent = (event) => ({
 	drawn: Boolean(event.event_drawn),
 });
 
-/* Links antigos de sorteio (?draw=...) agora levam ao painel do organizador */
-const redirectToPanel = async (req, res, event) => {
-	const token = req.query.draw;
-	const current = drawService.organizerToken(event);
-
-	// Eventos criados antes do token usavam ?draw=true
-	const valid = current ? safeEqual(token, current) : token === 'true';
-
-	if (!valid)
+/* Links antigos de sorteio (?draw=<token do organizador>) agora levam ao painel */
+const redirectToPanel = (req, res, event) => {
+	if (!safeEqual(req.query.draw, drawService.organizerToken(event)))
 		return res.status(404).json(NOT_FOUND);
 
-	const withToken = await drawService.ensureOrganizerToken(event);
-	return res.redirect(302, drawService.organizerUrl(getBaseUrl(req), withToken));
+	return res.redirect(302, drawService.organizerUrl(config.app.url, event));
 }
 
 const eventController = {};
@@ -79,13 +68,8 @@ eventController.create = async (req, res) => {
 
 	logger.info('Evento criado com sucesso', { eventId: eventCreated.id, participants: created.length });
 
-	const baseUrl = getBaseUrl(req);
-	const template = drawService.sendOrganizerEmail(baseUrl, eventCreated, created[0]);
-
-	if (host.celphone && config.notifications.whatsapp) {
-		template.setTemplate(config.templates.textHost, true);
-		whatsapp.send(host.celphone, 'Amigo Secreto', template.replace());
-	}
+	const baseUrl = config.app.url;
+	drawService.sendOrganizerEmail(baseUrl, eventCreated, created[0]);
 
 	if (config.notifications.sms) {
 		drawService.sendOrganizerSms(baseUrl, eventCreated, created[0]);

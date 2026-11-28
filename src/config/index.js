@@ -47,7 +47,6 @@ const config = {
 	},
 	notifications: {
 		email:    process.env.NOTIFY_EMAIL    !== 'false',
-		whatsapp: process.env.NOTIFY_WHATSAPP === 'true',
 		sms:      process.env.NOTIFY_SMS      === 'true',
 	},
 	smsGateway: {

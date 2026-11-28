@@ -9,6 +9,8 @@ services:
     container_name: secretsanta
     restart: unless-stopped
     init: true
+    # Tempo para o app esvaziar a fila de e-mails/SMS ao parar (server.js espera ate 30s)
+    stop_grace_period: 40s
     # Roda com o mesmo uid/gid do usuario dono de data/ e logs/ no host (no servidor: usuario "app").
     # Defina APP_UID/APP_GID no .env (ex.: APP_UID=$(id -u app)); padrao 1000.
     user: "${APP_UID:-1000}:${APP_GID:-1000}"

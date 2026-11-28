@@ -1,7 +1,5 @@
 "use strict"
 
-require('module-alias/register');
-
 const WishListModel = require('@models/wishlistModel');
 const ParticipantModel = require('@models/participantModel');
 const suggestionService = require('@services/suggestionService');

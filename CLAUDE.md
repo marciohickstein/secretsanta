@@ -27,7 +27,7 @@ CI (`.github/workflows/node.js.yml`): every push to `main` runs `npm run lint`, 
 
 ## Architecture
 
-**Module aliases.** Code imports via `@config`, `@utils/...`, `@models/...`, `@services/...`, `@controllers/...`, `@routes/...`, `@classes/...` (registered with `module-alias` in `package.json`). Jest does not use module-alias — the same mappings are duplicated in `jest.config.js` `moduleNameMapper`. When adding a new alias, update both.
+**Module aliases.** Code imports via `@config`, `@utils/...`, `@models/...`, `@services/...`, `@controllers/...`, `@routes/...`, `@classes/...` (declared in `package.json`; `require('module-alias/register')` runs once, at the top of `server.js` and `src/app.js`, so a new entry point that uses aliases must register it first). Jest does not use module-alias — the same mappings are duplicated in `jest.config.js` `moduleNameMapper`. When adding a new alias, update both.
 
 **Request pipeline** (`src/app.js`): helmet with a strict CSP (scripts/styles only from self and cdn.jsdelivr.net) → `/webhooks` mounted *before* `express.json()` because webhook signature verification needs the raw body → JSON parser → morgan (logs path without query string, since query strings carry tokens) → `accessGate` → rate-limited API routers (`/event`, `/participant`, `/wishlist`, `/address`, `/auth`) → static `client/` (default page `event.html`) → 404 → global error handler. Controllers are async and may throw; errors with status < 500 return their message only if `err.name === 'ValidationError'` (see `src/utils/validation.js`).
 
@@ -41,13 +41,13 @@ CI (`.github/workflows/node.js.yml`): every push to `main` runs `npm run lint`, 
 - `GET /event/:id` returns only `toPublicEvent` fields; the panel view never exposes who drew whom or wishlist contents. Preserve these information boundaries when changing responses.
 - `accessGate` (`src/middlewares/accessGate.js`) is an optional site-wide password (`ACCESS_GATE_ENABLED`/`ACCESS_PASSWORD`), deny-by-default with an explicit allowlist of public pages/prefixes. New public pages or API prefixes must be added to `PUBLIC_PAGES`/`PUBLIC_PREFIXES`, and new API prefixes also to the JSON-404 regex in `app.js`.
 
-**Draw and notifications.** `drawService` performs the draw and dispatches messages per channel, toggled by `NOTIFY_EMAIL` (default on), `NOTIFY_SMS`, `NOTIFY_WHATSAPP`. Email (Resend, `utils/emailSender.js`) and SMS (SMS Gateway for Android, `utils/smsSender.js`) go through tracked services (`services/notificationService.js`, `services/smsNotificationService.js`) that:
+**Draw and notifications.** `drawService` performs the draw and dispatches messages per channel, toggled by `NOTIFY_EMAIL` (default on) and `NOTIFY_SMS`. Email (Resend, `utils/emailSender.js`) and SMS (SMS Gateway for Android, `utils/smsSender.js`) go through tracked services (`services/notificationService.js`, `services/smsNotificationService.js`) that:
 - send via an in-process sequential promise queue (rate limit for Resend; per-number spacing for SMS) — sends are fire-and-forget from the request; tests `await notifications.idle()` to wait for them;
 - record status on the participant document and update it from signed webhooks (`/webhooks/resend`, `/webhooks/sms`) or by polling the provider when the panel loads (`refreshPendingStatuses`), with a status rank so late events don't regress status;
 - enforce resend cooldowns exposed to the panel.
 
 The channel-independent part (participant fields `<prefix>Status/Kind/SentTo/SentAt/UpdatedAt/Error/MessageId/CheckedAt`, monotonic status, polling, panel view, cooldown) lives once in `services/deliveryTracker.js` (`createDeliveryTracker`); each channel service keeps only its queues, provider calls, status mapping and webhook parsing, and passes its real differences as options (SMS ignores failure-over-failure and compares phones without the `55` country code). The field names are stored data and indexed — don't rename them. Both webhook routes share `webhookHandler` in `webhookController.js` (503 no secret / 401 bad signature / 400 bad JSON).
-Message bodies come from `src/templates/` rendered by `utils/template.js`. Links in messages use `APP_URL`.
+Message bodies come from `src/templates/` rendered by `utils/template.js`. Links in messages use `APP_URL` only (never the request's Host header); `server.js` refuses to start without it. After the draw, changing a participant's email/phone in the panel sends a notice to the old contact (unless the last send to it failed), so the organizer can't silently redirect someone's draw message to themselves. On shutdown `server.js` waits (up to 30s, `stop_grace_period` 40s in compose) for the send queues to drain; a send stuck in `sending` for 5+ min can be resent immediately.
 
 **Config.** All env vars are read in `src/config/index.js` (the reference for `.env`). Many intervals are zeroed when `TEST` is set.
 

@@ -6,7 +6,6 @@ process.env.AFFILIATE_AMAZON_TAG = 'meusite-20';
 process.env.AFFILIATE_MERCADOLIVRE_PARAMS = 'matt_word=meusite&matt_tool=123';
 process.env.AFFILIATE_MAGALU_STORE = '';
 
-require('module-alias/register');
 const app = require('../app');
 const request = require('supertest');
 const ParticipantModel = require('@models/participantModel');

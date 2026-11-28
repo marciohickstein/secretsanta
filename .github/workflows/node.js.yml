@@ -53,7 +53,7 @@ jobs:
       - name: Start app
         run: |
           docker build -t secretsanta:dast .
-          docker run -d --name app -p 127.0.0.1:3333:3333 -e NOTIFY_EMAIL=false secretsanta:dast
+          docker run -d --name app -p 127.0.0.1:3333:3333 -e NOTIFY_EMAIL=false -e APP_URL=http://127.0.0.1:3333 secretsanta:dast
           timeout 60 sh -c 'until curl -sf http://127.0.0.1:3333/ >/dev/null; do sleep 1; done'
 
       - name: OWASP ZAP baseline

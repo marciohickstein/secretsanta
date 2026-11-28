@@ -4,7 +4,6 @@ process.env.TEST = 5;
 const SECRET = 'whsec_' + Buffer.from('segredo-de-teste-do-webhook').toString('base64');
 process.env.RESEND_WEBHOOK_SECRET = SECRET;
 
-require('module-alias/register');
 const crypto = require('crypto');
 const request = require('supertest');
 const app = require('../app');

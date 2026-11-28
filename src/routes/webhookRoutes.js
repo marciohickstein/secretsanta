@@ -1,7 +1,5 @@
 "use strict"
 
-require('module-alias/register');
-
 const express = require('express');
 const router = express.Router();
 const WebhookController = require('@controllers/webhookController');

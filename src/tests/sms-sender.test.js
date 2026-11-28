@@ -5,7 +5,6 @@ process.env.SMS_GATEWAY_URL = 'https://gateway.example/3rdparty/v1/';
 process.env.SMS_GATEWAY_USERNAME = 'usuario';
 process.env.SMS_GATEWAY_PASSWORD = 'senha';
 
-require('module-alias/register');
 const sms = require('../utils/smsSender');
 
 const reply = (status, body) => ({ ok: status < 400, status, text: async () => JSON.stringify(body) });

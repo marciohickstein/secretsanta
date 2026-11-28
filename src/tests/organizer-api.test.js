@@ -12,7 +12,6 @@ jest.mock('../utils/emailSender', () => {
 	};
 });
 
-require('module-alias/register');
 const app = require('../app');
 const request = require('supertest');
 const email = require('../utils/emailSender');
@@ -154,6 +153,32 @@ describe('Painel do organizador', () => {
 		expect(after.body.participants[2].resendAvailableAt).toBeGreaterThan(Date.now());
 
 		await api('post', `/participants/${caio.id}/resend`).expect(429);
+	});
+
+	it('depois do sorteio, avisa o e-mail antigo quando o organizador troca o e-mail', async () => {
+		const view = await api('get');
+		const bia = view.body.participants[1];
+
+		email.send.mockClear();
+		await api('patch', `/participants/${bia.id}`).send({ email: 'organizador@example.com' }).expect(200);
+		await notifications.idle();
+
+		expect(email.send).toHaveBeenCalledTimes(1);
+		expect(email.send).toHaveBeenCalledWith('bia@example.com', 'Amigo Secreto', expect.stringContaining('organizador@example.com'));
+
+		// so o nome muda: sem aviso
+		email.send.mockClear();
+		await api('patch', `/participants/${bia.id}`).send({ name: 'Bia Souza' }).expect(200);
+		await notifications.idle();
+		expect(email.send).not.toHaveBeenCalled();
+	});
+
+	it('libera o reenvio de um envio que ficou travado em "enviando"', () => {
+		const now = Date.now();
+		const stuck = { email: 'a@example.com', emailSentTo: 'a@example.com', emailStatus: 'sending' };
+
+		expect(notifications.resendAvailableAt({ ...stuck, emailSentAt: now - 60 * 1000 }, now)).toBeGreaterThan(now);
+		expect(notifications.resendAvailableAt({ ...stuck, emailSentAt: now - 6 * 60 * 1000 }, now)).toBe(0);
 	});
 
 	it('o reenvio mantem o mesmo amigo secreto', async () => {

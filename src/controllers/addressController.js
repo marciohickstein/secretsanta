@@ -1,7 +1,5 @@
 "use strict"
 
-require('module-alias/register');
-
 const cepService = require('@services/cepService');
 
 const addressController = {};

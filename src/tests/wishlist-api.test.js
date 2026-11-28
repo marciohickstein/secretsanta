@@ -3,7 +3,6 @@
 process.env.TEST = 2;
 process.env.AFFILIATE_MERCADOLIVRE_PARAMS = '';
 
-require('module-alias/register');
 const request = require('supertest');
 const app = require('@app');
 const ParticipantModel = require('@models/participantModel');

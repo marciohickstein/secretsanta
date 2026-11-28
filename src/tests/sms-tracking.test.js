@@ -16,7 +16,6 @@ jest.mock('../utils/smsSender', () => {
 	};
 });
 
-require('module-alias/register');
 const crypto = require('crypto');
 const app = require('../app');
 const request = require('supertest');
@@ -132,6 +131,26 @@ describe('Rastreamento de SMS', () => {
 	it('nao reenvia SMS para quem nao tem celular', async () => {
 		const caio = byName(await view(), 'Caio');
 		await api('post', `/participants/${caio.id}/resend`).send({ channel: 'sms' }).expect(400);
+	});
+
+	it('depois do sorteio, avisa o celular antigo quando o organizador troca o celular', async () => {
+		const ana = byName(await view(), 'Ana');
+		const patch = async (celphone) => {
+			await api('patch', `/participants/${ana.id}`).send({ celphone }).expect(200);
+			await smsNotifications.idle();
+		};
+
+		// mesmo numero com DDI 55: nao e troca
+		sms.send.mockClear();
+		await patch('5551984120669');
+		expect(sms.send).not.toHaveBeenCalled();
+
+		await patch('51911112222');
+		expect(sms.send).toHaveBeenCalledTimes(1);
+		expect(sms.send).toHaveBeenCalledWith('5551984120669', 'Amigo Secreto', expect.stringContaining('51911112222'));
+
+		await patch('51984120669');
+		sms.send.mockClear();
 	});
 
 	it('espera entre SMS para o mesmo numero, sem atrasar os outros numeros', async () => {

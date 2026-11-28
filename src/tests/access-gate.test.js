@@ -6,7 +6,6 @@ process.env.ACCESS_PASSWORD = 'senha-secreta';
 process.env.ACCESS_LOGIN_ATTEMPTS = '5';
 process.env.RESEND_WEBHOOK_SECRET = 'whsec_' + Buffer.from('x').toString('base64');
 
-require('module-alias/register');
 const request = require('supertest');
 const app = require('../app');
 

@@ -2,7 +2,6 @@
 
 process.env.TEST = 3;
 
-require('module-alias/register');
 const app = require('../app');
 const request = require('supertest');
 

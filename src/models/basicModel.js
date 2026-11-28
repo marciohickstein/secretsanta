@@ -1,7 +1,5 @@
 "use strict"
 
-require('module-alias/register');
-
 const { SQLiteDataSource } = require('@classes/sqliteDataSource');
 
 function BasicModel(tableName, options = {}) {

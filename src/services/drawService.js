@@ -1,7 +1,5 @@
 "use strict"
 
-require('module-alias/register');
-
 const config = require('@config');
 const EventModel = require('@models/eventModel');
 const ParticipantModel = require('@models/participantModel');
@@ -9,7 +7,7 @@ const Template = require('@utils/template');
 const notifications = require('@services/notificationService');
 const smsNotifications = require('@services/smsNotificationService');
 const { newToken } = require('@utils/security');
-const { drawParticipants, buildParticipantMessage, sendTextMessages } = require('@utils/util');
+const { drawParticipants, buildParticipantMessage } = require('@utils/util');
 const logger = require('@utils/logger');
 
 const SUBJECT = 'Amigo Secreto';
@@ -19,12 +17,6 @@ const organizerToken = (event) => event.adminToken || event.drawToken || null;
 
 const organizerUrl = (baseUrl, event) =>
 	`${baseUrl}/painel.html?event=${encodeURIComponent(event.id)}&token=${encodeURIComponent(organizerToken(event))}`;
-
-/* Garante que o evento tenha token do organizador e o retorna atualizado */
-async function ensureOrganizerToken(event) {
-	if (organizerToken(event)) return event;
-	return EventModel.update(event.id, { adminToken: newToken() });
-}
 
 /* Carrega os participantes do evento (organizador primeiro); antigos sem token de edicao recebem um */
 async function loadParticipants(event) {
@@ -63,8 +55,6 @@ function sendOrganizerEmail(baseUrl, event, host) {
 		template.setTemplate(config.templates.emailHost, true);
 		notifications.sendTrackedEmail(host, 'organizer', SUBJECT, template.replace());
 	}
-
-	return template;
 }
 
 /* SMS do organizador com o link do painel */
@@ -114,16 +104,16 @@ async function draw(baseUrl, event) {
 		throw new Error(`Participantes do evento ${event.id} não encontrados`);
 	}
 
-	// Marca o evento como sorteado de forma atomica para evitar sorteio/envio em duplicidade
-	const claimed = await EventModel.update(event.id, { event_drawn: Date.now() }, { onlyIf: current => !current.event_drawn });
-
-	if (!claimed) return null;
-
 	const pairs = drawParticipants(participants);
 
+	// Marca o sorteio e grava os pares numa unica escrita atomica: evita sorteio/envio em duplicidade
+	// e nunca deixa um evento sorteado sem pares
 	const updated = await EventModel.update(event.id, {
+		event_drawn: Date.now(),
 		participants_drawn: pairs.map(({ friend, receiver }) => ({ friend: friend.id, receiver: receiver.id })),
-	});
+	}, { onlyIf: current => !current.event_drawn });
+
+	if (!updated) return null;
 
 	const hostName = participants[0].name;
 
@@ -132,13 +122,6 @@ async function draw(baseUrl, event) {
 			sendDrawEmail(baseUrl, updated, hostName, friend, receiver);
 		}
 	}
-
-	const linked = pairs.map(({ friend, receiver }) => ({
-		friend: withLinks(baseUrl, event.id, friend),
-		receiver: withLinks(baseUrl, event.id, receiver),
-	}));
-
-	if (config.notifications.whatsapp) sendTextMessages(linked, hostName, SUBJECT, event.message);
 
 	if (config.notifications.sms) {
 		for (const { friend, receiver } of pairs) {
@@ -176,4 +159,4 @@ async function resend(baseUrl, event, participant, channel = 'email') {
 	return true;
 }
 
-module.exports = { organizerToken, organizerUrl, ensureOrganizerToken, loadParticipants, sendOrganizerEmail, sendOrganizerSms, draw, resend };
+module.exports = { organizerToken, organizerUrl, loadParticipants, sendOrganizerEmail, sendOrganizerSms, draw, resend };

@@ -1,7 +1,5 @@
 "use strict"
 
-const whatsapp = require('./whatsAppSender');
-const config = require('../config');
 const Template = require('./template');
 
 const { randomInt } = require('crypto');
@@ -49,22 +47,6 @@ const drawParticipants = function (listParticipants) {
 	return listFriends;
 }
 
-const logger = require('./logger');
-
-let warnedBaseUrl = false;
-
-/* URL publica da aplicacao. Usa APP_URL para nao confiar no cabecalho Host enviado pelo cliente */
-const getBaseUrl = (req) => {
-	if (config.app.url) return config.app.url;
-
-	if (!warnedBaseUrl) {
-		logger.warn('APP_URL não configurada: os links usarão o cabeçalho Host da requisição');
-		warnedBaseUrl = true;
-	}
-
-	return `${req.protocol}://${req.get('host')}`;
-};
-
 /* Monta a mensagem do sorteio para um par (friend tira receiver) */
 function buildParticipantMessage(templateName, secret, hostName, text) {
 	const template = new Template(templateName);
@@ -79,11 +61,4 @@ function buildParticipantMessage(templateName, secret, hostName, text) {
 	return template.replace();
 }
 
-/* WhatsApp (e-mail e SMS tem envio rastreado em services/notificationService e smsNotificationService) */
-function sendTextMessages(listFriendsSorted, hostName, subject, text) {
-	listFriendsSorted.forEach(secret => {
-		whatsapp.send(secret.friend.celphone, subject, buildParticipantMessage(config.templates.textParticipant, secret, hostName, text));
-	});
-}
-
-module.exports = { shuffleArray, createListFriends, drawParticipants, getBaseUrl, buildParticipantMessage, sendTextMessages };
+module.exports = { shuffleArray, createListFriends, drawParticipants, buildParticipantMessage };
