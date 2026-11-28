@@ -26,6 +26,7 @@ const ACCESS_LOG_FORMAT = ':remote-addr - :remote-user [:date[clf]] ":method :pa
 
 class AppController {
 	constructor() {
+		// nosemgrep: javascript.express.security.audit.express-check-csurf-middleware-usage.express-check-csurf-middleware-usage -- API JSON com tokens em cabecalho; unico cookie e SameSite=Lax
 		this.express = express();
 		this.middleware();
 		this.routes();

@@ -9,6 +9,7 @@ class Template {
     }
 
     readFile(file) {
+        // nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal -- nome do template vem do config, nao do usuario
         return readFileSync(path.join(process.cwd(), 'src', 'templates', file), 'utf-8');
     }
 

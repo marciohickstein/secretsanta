@@ -80,6 +80,7 @@
                 return;
             }
 
+            // nosemgrep: javascript.browser.security.open-redirect.js-open-redirect -- destino validado por safeNext
             window.location.replace(safeNext(data.redirect));
         } catch (e) {
             showError('Não foi possível falar com o servidor. Verifique sua conexão.');
@@ -92,6 +93,7 @@
     fetch('/auth/status', { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
         .then(r => r.json())
         .then(status => {
+            // nosemgrep: javascript.browser.security.open-redirect.js-open-redirect -- next ja passou por safeNext
             if (!status.enabled || status.authenticated) window.location.replace(next);
         })
         .catch(() => {});

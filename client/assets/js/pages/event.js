@@ -481,6 +481,7 @@ form.addEventListener('submit', async (e) => {
 		});
 		resetForm();
 	} catch (err) {
+		// nosemgrep: javascript.lang.security.audit.unsafe-formatstring.unsafe-formatstring -- so log no console
 		console.error(`Erro ao criar evento [${err.status || '?'}]:`, err.data || err);
 		setBusy(submitButton, false);
 		state.saving = false;
