@@ -63,6 +63,9 @@ class AppController {
 		this.express.use(express.json({ limit: '50kb' }));
 		this.express.use(morgan(ACCESS_LOG_FORMAT, { stream: logger.stream }));
 
+		// Versao exibida no rodape de todas as paginas, inclusive o login (por isso antes da senha de acesso)
+		this.express.get('/version', (req, res) => res.json({ version: config.app.version }));
+
 		// Senha de acesso (ACCESS_GATE_ENABLED / ACCESS_PASSWORD no .env)
 		this.express.use(accessGate);
 	}

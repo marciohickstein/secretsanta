@@ -25,6 +25,10 @@ RUN mkdir -p data logs && chown node:node data logs
 USER node
 EXPOSE 3333
 
+# Commit exibido no rodape (o .git nao entra na imagem); no fim para nao invalidar o cache das camadas acima
+ARG APP_VERSION=dev
+ENV APP_VERSION=$APP_VERSION
+
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
 	CMD node -e "fetch('http://127.0.0.1:' + (process.env.PORT || 3333) + '/').then(r => process.exit(r.status < 500 ? 0 : 1)).catch(() => process.exit(1))"
 

@@ -1,6 +1,10 @@
 services:
   app:
-    build: .
+    build:
+      context: .
+      args:
+        # Commit exibido no rodape; o deploy define com git rev-parse --short HEAD
+        APP_VERSION: ${APP_VERSION:-dev}
     image: secretsanta:latest
     container_name: secretsanta
     restart: unless-stopped

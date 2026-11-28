@@ -4,6 +4,16 @@ require('dotenv').config({ quiet: true });
 
 const PORT_DEFAULT = 3333;
 
+// Commit da versao: no Docker vem do build (APP_VERSION); em desenvolvimento, do proprio git
+function currentCommit() {
+	if (process.env.APP_VERSION) return process.env.APP_VERSION;
+	try {
+		return require('child_process').execSync('git rev-parse --short HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim();
+	} catch {
+		return 'dev';
+	}
+}
+
 const config = {
 	app: {
 		port: process.env.PORT || PORT_DEFAULT,
@@ -11,6 +21,8 @@ const config = {
 		url: process.env.APP_URL ? process.env.APP_URL.replace(/\/+$/, '') : '',
 		// Proxies confiaveis para obter o IP real (X-Forwarded-For). Padrao: nginx na mesma maquina
 		trustProxy: process.env.TRUST_PROXY || 'loopback',
+		// Exibida no rodape das paginas (ex.: 1.0.0+2189f11)
+		version: `${require('../../package.json').version}+${currentCommit()}`,
 	},
 	access: {
 		// Exige senha para acessar a pagina inicial e criar eventos

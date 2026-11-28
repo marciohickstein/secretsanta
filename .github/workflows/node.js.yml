@@ -41,7 +41,7 @@ jobs:
           script: |
             cd ${{ secrets.APP_PATH }}
             git pull origin main
-            docker compose up -d --build --remove-orphans
+            APP_VERSION=$(git rev-parse --short HEAD) docker compose up -d --build --remove-orphans
             docker image prune -f
 
             

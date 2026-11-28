@@ -20,6 +20,11 @@ const login = (password, next) => request(app).post('/auth/login').send({ passwo
 const cookieOf = (response) => response.headers['set-cookie'][0].split(';')[0];
 
 describe('Senha de acesso', () => {
+	it('expoe a versao do app sem login (rodape do login)', async () => {
+		const response = await request(app).get('/version').expect(200);
+		expect(response.body.version).toMatch(/^\d+\.\d+\.\d+\+\S+$/);
+	});
+
 	it('formulario de login envia por POST (senha nunca vai para a URL sem JavaScript)', async () => {
 		const response = await request(app).get('/login.html').expect(200);
 		expect(response.text).toMatch(/<form id="login-form" method="post"/);
